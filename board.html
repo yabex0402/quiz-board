@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>得点板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=M+PLUS+1p:wght@900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold1:#fff4c2; --gold2:#f5c542; --gold3:#a8740d; --gold4:#ffe38a;
+  }
+  html,body{margin:0;padding:0;background:transparent;overflow:hidden;}
+  body.preview{background:radial-gradient(circle at 50% 30%,#3a3f5c,#0c0e18);}
+  .board{
+    display:flex;gap:28px;justify-content:center;align-items:center;
+    padding:24px 40px;box-sizing:border-box;width:100vw;height:100vh;
+  }
+  .team{
+    --c:#e63946; --c2:#7a1019;
+    position:relative;flex:1;max-width:520px;height:min(180px,80vh);
+    transform:skewX(-12deg);
+    animation:enter .8s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .team:nth-child(2){animation-delay:.12s}
+  .team:nth-child(3){animation-delay:.24s}
+  .t0{--c:#ff3b4e;--c2:#7a0f1c}
+  .t1{--c:#2f8cff;--c2:#0b2f6e}
+  .t2{--c:#ffc928;--c2:#7a5200}
+  @keyframes enter{from{opacity:0;transform:skewX(-12deg) translateY(40px) scale(.8)}to{opacity:1;transform:skewX(-12deg)}}
+
+  /* 金の縁取り */
+  .frame{
+    position:absolute;inset:0;padding:5px;border-radius:6px;
+    background:linear-gradient(135deg,var(--gold1),var(--gold2) 25%,var(--gold3) 50%,var(--gold4) 75%,var(--gold3));
+    box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 18px rgba(245,197,66,.35);
+    overflow:hidden;
+  }
+  .inner{
+    position:relative;width:100%;height:100%;border-radius:3px;overflow:hidden;
+    background:linear-gradient(180deg,#22263a 0%,#0d0f1a 60%,#05060b 100%);
+    display:flex;
+  }
+  /* チーム色の帯 */
+  .band{
+    position:relative;width:34%;
+    background:linear-gradient(160deg,var(--c),var(--c2));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset -6px 0 12px rgba(0,0,0,.35);
+  }
+  .band::after{ /* 帯の斜めライン */
+    content:"";position:absolute;right:-14px;top:0;bottom:0;width:14px;
+    background:linear-gradient(90deg,var(--gold2),var(--gold3));
+  }
+  .band::before{ /* 斜めストライプ */
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.10) 0 6px,transparent 6px 18px);
+  }
+  .name{
+    position:relative;transform:skewX(12deg);
+    font-family:"M PLUS 1p",sans-serif;font-weight:900;color:#fff;
+    font-size:clamp(18px,3.2vw,40px);line-height:1.1;text-align:center;padding:0 10px;
+    text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 10px rgba(0,0,0,.4);
+    word-break:break-all;
+  }
+  .scorebox{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+    transform:skewX(12deg);padding-left:18px;perspective:400px;
+  }
+  .num{
+    font-family:"Anton",sans-serif;font-size:clamp(60px,9vw,120px);line-height:1;
+    background:linear-gradient(180deg,#fffdf0 0%,var(--gold4) 45%,var(--gold2) 55%,#c98d12 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(245,197,66,.45));
+    display:inline-block;
+  }
+  .pt{
+    font-family:"Anton",sans-serif;font-size:clamp(18px,2.2vw,30px);color:var(--gold2);
+    align-self:flex-end;margin-bottom:22%;opacity:.9;
+  }
+  /* 定期的に流れる光 */
+  .shine{
+    position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+    transform:skewX(-20deg);animation:shine 5s ease-in-out infinite;pointer-events:none;
+  }
+  .t1 .shine{animation-delay:1.6s}.t2 .shine{animation-delay:3.2s}
+  @keyframes shine{0%,70%{left:-40%}100%{left:140%}}
+
+  /* 加点・減点の演出 */
+  .team.up .frame{animation:flash .9s ease-out}
+  .team.up .num{animation:roll .6s ease-out}
+  .team.down .num{animation:shake .5s}
+  @keyframes flash{
+    0%{box-shadow:0 0 0 rgba(0,0,0,0),0 0 0 var(--c)}
+    20%{box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 60px 12px var(--c)}
+    100%{box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 18px rgba(245,197,66,.35)}
+  }
+  @keyframes roll{0%{transform:rotateX(90deg)}60%{transform:rotateX(-15deg) scale(1.15)}100%{transform:none}}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .burst{
+    position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 65% 50%,rgba(255,255,255,.7),transparent 60%);
+    opacity:0;
+  }
+  .team.up .burst{animation:burst .7s ease-out}
+  @keyframes burst{0%{opacity:1}100%{opacity:0}}
+  .float{
+    position:absolute;right:10%;top:-10px;transform:skewX(12deg);
+    font-family:"Anton",sans-serif;font-size:clamp(28px,4vw,52px);
+    color:#fff;text-shadow:0 0 12px var(--c),0 3px 0 rgba(0,0,0,.6);
+    animation:floatUp 1.3s ease-out forwards;pointer-events:none;z-index:5;
+  }
+  .float.minus{color:#ccc}
+  @keyframes floatUp{0%{opacity:0;transform:skewX(12deg) translateY(30px) scale(.6)}20%{opacity:1;transform:skewX(12deg) translateY(0) scale(1.2)}100%{opacity:0;transform:skewX(12deg) translateY(-60px)}}
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const DEFAULT_NAMES = ["チームA","チームB","チームC"];
+const params = new URLSearchParams(location.search);
+const DEMO = params.has("demo");
+if (params.has("preview") || DEMO) document.body.classList.add("preview");
+
+const board = document.getElementById("board");
+const els = [];
+const current = [0,0,0];
+for (let i=0;i<3;i++){
+  const t = document.createElement("div");
+  t.className = "team t"+i;
+  t.innerHTML = `<div class="frame"><div class="inner">
+      <div class="band"><span class="name">${DEFAULT_NAMES[i]}</span></div>
+      <div class="scorebox"><span class="num">0</span><span class="pt">PT</span></div>
+      <div class="burst"></div><div class="shine"></div>
+    </div></div>`;
+  board.appendChild(t);
+  els.push({team:t, name:t.querySelector(".name"), num:t.querySelector(".num")});
+}
+
+function countTo(i, target){
+  const from = current[i], el = els[i].num, start = performance.now(), dur = 700;
+  current[i] = target;
+  function step(now){
+    const p = Math.min(1,(now-start)/dur), e = 1-Math.pow(1-p,3);
+    el.textContent = Math.round(from + (target-from)*e);
+    if (p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function setTeam(i, data, animate){
+  const name = (data && data.name) || DEFAULT_NAMES[i];
+  const score = (data && typeof data.score === "number") ? data.score : 0;
+  els[i].name.textContent = name;
+  if (score === current[i]) return;
+  if (!animate){ current[i]=score; els[i].num.textContent=score; return; }
+  const diff = score - current[i];
+  const t = els[i].team;
+  t.classList.remove("up","down"); void t.offsetWidth;
+  t.classList.add(diff>0?"up":"down");
+  const f = document.createElement("div");
+  f.className = "float"+(diff<0?" minus":"");
+  f.textContent = (diff>0?"+":"")+diff;
+  t.appendChild(f);
+  setTimeout(()=>f.remove(),1400);
+  countTo(i, score);
+}
+
+if (DEMO){
+  // Firebaseなしでデザイン確認（?demo）
+  const s=[0,0,0];
+  setInterval(()=>{const i=Math.floor(Math.random()*3); s[i]+= Math.random()<.8?10:-10; setTeam(i,{score:s[i]},true);},1500);
+} else {
+  firebase.initializeApp(firebaseConfig);
+  let first = true;
+  firebase.database().ref("quiz/teams").on("value", snap=>{
+    const v = snap.val() || {};
+    for (let i=0;i<3;i++) setTeam(i, v[i], !first);
+    first = false;
+  });
+}
+</script>
+</body>
+</html>

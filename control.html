@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>得点入力（司会者用）</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;background:#0d0f1a;color:#fff;
+       padding:12px 12px 40px;user-select:none}
+  h1{font-size:16px;margin:4px 0 10px;display:flex;justify-content:space-between;align-items:center;color:#f5c542}
+  #status{font-size:12px;padding:3px 8px;border-radius:10px;background:#555;color:#fff}
+  #status.on{background:#1e9e4a}
+  .card{border-radius:14px;padding:12px;margin-bottom:12px;background:#1b1f30;border-left:8px solid var(--c)}
+  .t0{--c:#ff3b4e}.t1{--c:#2f8cff}.t2{--c:#ffc928}
+  .row{display:flex;align-items:center;gap:8px}
+  input{flex:1;font-size:18px;padding:8px 10px;border-radius:8px;border:2px solid #333;background:#0d0f1a;color:#fff;font-weight:bold}
+  .score{font-size:44px;font-weight:900;text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
+  .btns{display:flex;gap:10px}
+  button{border:none;border-radius:12px;font-weight:900;color:#fff;cursor:pointer}
+  .plus{flex:2;font-size:30px;padding:18px 0;background:var(--c);color:#111}
+  .t1 .plus{color:#fff}
+  .minus{flex:1;font-size:22px;padding:18px 0;background:#3a3f55}
+  button:active{transform:scale(.95);filter:brightness(1.2)}
+  .reset{width:100%;margin-top:20px;padding:12px;font-size:14px;background:#2a1010;color:#ff8a8a;border:1px solid #5a2020}
+</style>
+</head>
+<body>
+<h1>得点入力 <span id="status">接続中…</span></h1>
+<div id="list"></div>
+<button class="reset" id="reset">得点を全部 0 に戻す</button>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const DEFAULT_NAMES = ["チームA","チームB","チームC"];
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const list = document.getElementById("list");
+const ui = [];
+
+for (let i=0;i<3;i++){
+  const c = document.createElement("div");
+  c.className = "card t"+i;
+  c.innerHTML = `
+    <div class="row"><input maxlength="12" placeholder="${DEFAULT_NAMES[i]}"></div>
+    <div class="score">0</div>
+    <div class="btns"><button class="minus">−10</button><button class="plus">+10</button></div>`;
+  list.appendChild(c);
+  const input = c.querySelector("input");
+  input.addEventListener("change", ()=>{
+    db.ref(`quiz/teams/${i}/name`).set(input.value.trim() || DEFAULT_NAMES[i]);
+    input.blur();
+  });
+  c.querySelector(".plus").addEventListener("click", ()=>add(i,10));
+  c.querySelector(".minus").addEventListener("click", ()=>add(i,-10));
+  ui.push({input, score:c.querySelector(".score")});
+}
+
+function add(i, d){
+  if (navigator.vibrate) navigator.vibrate(30);
+  db.ref(`quiz/teams/${i}/score`).transaction(s => (s||0) + d);
+}
+
+db.ref("quiz/teams").on("value", snap=>{
+  const v = snap.val() || {};
+  for (let i=0;i<3;i++){
+    const t = v[i] || {};
+    ui[i].score.textContent = t.score || 0;
+    if (document.activeElement !== ui[i].input) ui[i].input.value = t.name || "";
+  }
+});
+
+db.ref(".info/connected").on("value", s=>{
+  const st = document.getElementById("status");
+  st.textContent = s.val() ? "接続OK" : "接続していません";
+  st.className = s.val() ? "on" : "";
+});
+
+document.getElementById("reset").addEventListener("click", ()=>{
+  if (!confirm("3チームの得点を全部 0 に戻します。よろしいですか？")) return;
+  for (let i=0;i<3;i++) db.ref(`quiz/teams/${i}/score`).set(0);
+});
+</script>
+</body>
+</html>
