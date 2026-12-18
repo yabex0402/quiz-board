@@ -120,6 +120,31 @@ addEventListener("resize", layout);
 layout();
 document.fonts && document.fonts.ready.then(layout);
 
+// ===== 効果音（プログラムで作った音） =====
+let AC = null;
+function ac(){ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); return AC; }
+function tone(freq, start, dur, type, vol){
+  const c = ac(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, c.currentTime+start);
+  g.gain.exponentialRampToValueAtTime(vol, c.currentTime+start+0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime+start+dur);
+  o.connect(g).connect(c.destination);
+  o.start(c.currentTime+start); o.stop(c.currentTime+start+dur+0.05);
+}
+// 加点：チャリーン（コイン2音＋きらきら）
+function playCoin(){
+  tone(988, 0, 0.12, "square", 0.12);
+  tone(1319, 0.08, 0.6, "square", 0.12);
+  tone(2637, 0.08, 0.7, "sine", 0.08);
+  [3136, 3951, 4699].forEach((f,k)=>tone(f, 0.15+k*0.06, 0.4, "sine", 0.04));
+}
+// 減点：ブッ
+function playBuzz(){
+  tone(140, 0, 0.35, "sawtooth", 0.18);
+  tone(147, 0, 0.35, "square", 0.08);
+}
+
 function countTo(i, target){
   const from = current[i], el = els[i].num, start = performance.now(), dur = 700;
   current[i] = target;
@@ -142,6 +167,7 @@ function setTeam(i, data, animate){
   const t = els[i].team;
   t.classList.remove("up","down"); void t.offsetWidth;
   t.classList.add(diff>0?"up":"down");
+  try { diff>0 ? playCoin() : playBuzz(); } catch(e) {}
   const f = document.createElement("div");
   f.className = "float"+(diff<0?" minus":"");
   f.textContent = (diff>0?"+":"")+diff;
